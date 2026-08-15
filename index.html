@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>repo/scope — GitHub Repository Explorer</title>
+  <meta name="description" content="Search GitHub repositories and explore languages, contributors, and recent activity." />
+
+  <!-- Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (data/code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN build) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            crimson: {
+              DEFAULT: '#d72828',
+              light: '#e85c5c',
+              dark: '#a81f1f',
+            },
+            ink: {
+              DEFAULT: '#000000',
+              soft: '#0d0d0f',
+              raised: '#17171a',
+            },
+            mint: {
+              DEFAULT: '#bffcf9',
+              dim: '#9fe8e4',
+            },
+            plum: {
+              DEFAULT: '#643b47',
+              light: '#835769',
+            },
+            bone: {
+              DEFAULT: '#f6f3ef',
+              dim: '#ece7e0',
+            },
+            amber: {
+              DEFAULT: '#f2a93b',
+            },
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            body: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- favicon: simple inline commit-node mark -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23d72828'/%3E%3C/svg%3E" />
+</head>
+<body class="font-body antialiased">
+
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- ============ HEADER ============ -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#top" class="brand" aria-label="repo/scope home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="8" cy="16" r="4" class="mark-node-a" />
+              <circle cx="24" cy="8" r="4" class="mark-node-b" />
+              <circle cx="24" cy="24" r="4" class="mark-node-c" />
+              <path d="M12 16H18M18 16C18 12.5 20 10 22 9M18 16C18 19.5 20 22 22 23" class="mark-line" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="brand-text">repo<span class="brand-slash">/</span>scope</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <button type="button" id="nav-search-btn" class="nav-link">Search</button>
+        </nav>
+
+        <div class="header-actions">
+          <div id="rate-limit-pill" class="rate-pill" title="GitHub API rate limit remaining">
+            <span class="rate-dot" aria-hidden="true"></span>
+            <span id="rate-limit-text" class="font-mono">60/60</span>
+          </div>
+
+          <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme" aria-pressed="false">
+            <svg id="theme-icon-sun" class="theme-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M10 1.8V3.6M10 16.4V18.2M3.6 10H1.8M18.2 10H16.4M4.9 4.9L3.6 3.6M16.4 16.4L15.1 15.1M15.1 4.9L16.4 3.6M3.6 16.4L4.9 15.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <svg id="theme-icon-moon" class="theme-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M17 11.3C15.9 11.9 14.6 12.2 13.3 12.1C9.7 11.9 6.8 9 6.6 5.4C6.5 4.1 6.8 2.8 7.4 1.7C4 2.6 1.5 5.7 1.5 9.5C1.5 14 5.1 17.6 9.6 17.6C13.3 17.6 16.4 15.1 17 11.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+
+      <!-- ============ HERO / SEARCH ============ -->
+      <section class="hero" aria-label="Repository search">
+        <div class="hero-inner">
+          <p class="eyebrow font-mono">// git repository intelligence</p>
+          <h1 class="hero-title font-display">
+            Explore any repo<span class="hero-cursor" aria-hidden="true">_</span>
+          </h1>
+          <p class="hero-sub">
+            Search GitHub's repositories and dig into languages, contributors, and commit activity — all in one place.
+          </p>
+
+          <form id="search-form" class="search-console" role="search" autocomplete="off">
+            <label for="search-input" class="sr-only">Search repositories</label>
+            <span class="prompt-glyph font-mono" aria-hidden="true">$</span>
+            <input
+              type="text"
+              id="search-input"
+              name="q"
+              class="search-input font-mono"
+              placeholder="search repositories… e.g. react, tensorflow, user:torvalds"
+              aria-describedby="search-hint"
+              required
+            />
+            <button type="submit" id="search-submit" class="search-submit">
+              <span class="btn-label">Search</span>
+              <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </form>
+          <p id="search-hint" class="search-hint font-mono">supports GitHub search qualifiers — language:, user:, stars:&gt;1000</p>
+
+          <div class="filter-row" id="filter-row">
+            <div class="filter-group">
+              <label for="filter-language" class="filter-label font-mono">language</label>
+              <select id="filter-language" class="filter-select font-mono">
+                <option value="">any</option>
+                <option value="javascript">JavaScript</option>
+                <option value="typescript">TypeScript</option>
+                <option value="python">Python</option>
+                <option value="go">Go</option>
+                <option value="rust">Rust</option>
+                <option value="java">Java</option>
+                <option value="c++">C++</option>
+                <option value="c">C</option>
+                <option value="ruby">Ruby</option>
+                <option value="php">PHP</option>
+                <option value="html">HTML</option>
+                <option value="css">CSS</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="filter-sort" class="filter-label font-mono">sort</label>
+              <select id="filter-sort" class="filter-select font-mono">
+                <option value="best-match">best match</option>
+                <option value="stars">most stars</option>
+                <option value="forks">most forks</option>
+                <option value="updated">recently updated</option>
+              </select>
+            </div>
+
+            <div class="quick-chips" id="quick-chips" aria-label="Quick searches">
+              <button type="button" class="chip" data-query="topic:machine-learning">machine-learning</button>
+              <button type="button" class="chip" data-query="topic:web-framework">web-framework</button>
+              <button type="button" class="chip" data-query="topic:cli">cli tools</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ STATUS (loading / error / empty) ============ -->
+      <section id="status-region" class="status-region" aria-live="polite">
+        <div id="status-idle" class="status-panel">
+          <svg class="status-glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="16" cy="24" r="6" class="mark-node-a"/>
+            <circle cx="34" cy="12" r="6" class="mark-node-b"/>
+            <circle cx="34" cy="36" r="6" class="mark-node-c"/>
+            <path d="M22 24H26M26 24C26 18 29 14 32 12M26 24C26 30 29 34 32 36" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <p class="status-text">Run a search to pull live results from the GitHub REST API.</p>
+        </div>
+
+        <div id="status-loading" class="status-panel hidden">
+          <div class="loader" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <p class="status-text font-mono">fetching repositories…</p>
+        </div>
+
+        <div id="status-error" class="status-panel hidden">
+          <svg class="status-glyph status-glyph-error" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M24 16V26" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="24" cy="32" r="1.6" fill="currentColor"/>
+          </svg>
+          <p class="status-text" id="status-error-text">Something went wrong talking to the GitHub API.</p>
+          <button type="button" id="status-retry" class="status-retry">Try again</button>
+        </div>
+
+        <div id="status-empty" class="status-panel hidden">
+          <svg class="status-glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect x="10" y="10" width="28" height="28" rx="4" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/>
+          </svg>
+          <p class="status-text">No repositories matched that search. Try a different term or fewer filters.</p>
+        </div>
+      </section>
+
+      <!-- ============ RESULTS ============ -->
+      <section id="results-section" class="results-section hidden" aria-label="Search results">
+        <div class="results-header">
+          <h2 class="results-title font-display">Results</h2>
+          <p id="results-meta" class="results-meta font-mono"></p>
+        </div>
+        <div id="results-grid" class="results-grid" role="list"></div>
+
+        <div id="pagination" class="pagination hidden">
+          <button type="button" id="page-prev" class="page-btn" disabled>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Prev
+          </button>
+          <span id="page-indicator" class="page-indicator font-mono">page 1</span>
+          <button type="button" id="page-next" class="page-btn">
+            Next
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ REPO DETAIL VIEW ============ -->
+      <section id="repo-detail" class="repo-detail hidden" aria-label="Repository details">
+        <button type="button" id="back-to-results" class="back-btn">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back to results
+        </button>
+
+        <div class="detail-card">
+          <header class="detail-header">
+            <img id="detail-avatar" class="detail-avatar" src="" alt="" width="64" height="64" />
+            <div class="detail-heading">
+              <p id="detail-owner" class="detail-owner font-mono"></p>
+              <h2 id="detail-name" class="detail-name font-display"></h2>
+              <p id="detail-description" class="detail-description"></p>
+              <div id="detail-topics" class="detail-topics"></div>
+            </div>
+            <a id="detail-github-link" href="#" target="_blank" rel="noopener noreferrer" class="detail-cta">
+              View on GitHub
+              <svg class="ext-icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 9L9 3M9 3H4.5M9 3V7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </header>
+
+          <div class="stat-strip" id="detail-stats">
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-stars">—</span>
+              <span class="stat-label">stars</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-forks">—</span>
+              <span class="stat-label">forks</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-watchers">—</span>
+              <span class="stat-label">watchers</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-issues">—</span>
+              <span class="stat-label">open issues</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-license">—</span>
+              <span class="stat-label">license</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value font-mono" id="stat-updated">—</span>
+              <span class="stat-label">last push</span>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <!-- Languages -->
+            <div class="detail-panel">
+              <h3 class="panel-title font-display">Languages</h3>
+              <div id="language-bar" class="language-bar" role="img" aria-label="Language breakdown"></div>
+              <ul id="language-legend" class="language-legend font-mono"></ul>
+            </div>
+
+            <!-- Contributors -->
+            <div class="detail-panel">
+              <h3 class="panel-title font-display">Top Contributors</h3>
+              <div id="contributors-grid" class="contributors-grid" role="list"></div>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="detail-panel activity-panel">
+            <h3 class="panel-title font-display">Recent Activity</h3>
+            <ol id="activity-feed" class="activity-feed"></ol>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p class="footer-note">
+          Built with the <a href="https://docs.github.com/en/rest/" target="_blank" rel="noopener noreferrer">GitHub REST API</a>. Unauthenticated requests are rate-limited to 60/hour.
+        </p>
+        <p class="footer-credit font-mono">repo/scope — a repository explorer</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============ TEMPLATES (populated by JS) ============ -->
+  <template id="repo-card-template">
+    <article class="repo-card" role="listitem" tabindex="0">
+      <div class="repo-card-top">
+        <img class="repo-card-avatar" src="" alt="" width="36" height="36" />
+        <div class="repo-card-title-wrap">
+          <p class="repo-card-owner font-mono"></p>
+          <h3 class="repo-card-name font-display"></h3>
+        </div>
+        <span class="repo-card-lang-dot" aria-hidden="true"></span>
+      </div>
+      <p class="repo-card-desc"></p>
+      <div class="repo-card-footer">
+        <span class="repo-card-stat font-mono" data-stat="stars">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5L9.9 5.7L14.5 6.2L11.1 9.3L12 13.9L8 11.6L4 13.9L4.9 9.3L1.5 6.2L6.1 5.7L8 1.5Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+          <span></span>
+        </span>
+        <span class="repo-card-stat font-mono" data-stat="forks">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="3.5" r="1.5" stroke="currentColor" stroke-width="1.1"/><circle cx="12" cy="3.5" r="1.5" stroke="currentColor" stroke-width="1.1"/><circle cx="8" cy="12.5" r="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M4 5V6.5C4 8 5 9 8 9M12 5V6.5C12 8 11 9 8 9M8 9V11" stroke="currentColor" stroke-width="1.1"/></svg>
+          <span></span>
+        </span>
+        <span class="repo-card-lang font-mono"></span>
+        <span class="repo-card-updated font-mono"></span>
+      </div>
+    </article>
+  </template>
+
+  <template id="contributor-template">
+    <a class="contributor-chip" role="listitem" target="_blank" rel="noopener noreferrer">
+      <img class="contributor-avatar" src="" alt="" width="40" height="40" />
+      <span class="contributor-login font-mono"></span>
+      <span class="contributor-commits font-mono"></span>
+    </a>
+  </template>
+
+  <template id="activity-item-template">
+    <li class="activity-item">
+      <span class="activity-node" aria-hidden="true"></span>
+      <div class="activity-body">
+        <img class="activity-avatar" src="" alt="" width="24" height="24" />
+        <p class="activity-message"></p>
+        <p class="activity-meta font-mono"></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="skeleton-card-template">
+    <div class="repo-card repo-card-skeleton" aria-hidden="true">
+      <div class="skeleton-row">
+        <div class="skeleton skeleton-avatar"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton skeleton-line w-1/2"></div>
+          <div class="skeleton skeleton-line w-3/4"></div>
+        </div>
+      </div>
+      <div class="skeleton skeleton-line w-full"></div>
+      <div class="skeleton skeleton-line w-2/3"></div>
+    </div>
+  </template>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
